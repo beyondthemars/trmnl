@@ -10,6 +10,7 @@ Die Datenbeschaffung läuft im Regelbetrieb über **TRMNL Cloud** und die jeweil
 | --- | --- | --- | --- |
 | [`plugins/helmbo-wetter/`](plugins/helmbo-wetter/README.md) | Wetter und Küsteninformationen für Fanø | Open-Meteo (DMI-Modell), DMI-Beobachtungen und Gezeiten | eigenständige 800 × 480-Ansicht; TRMNL-Livetest nach Einrichtung erforderlich |
 | [`plugins/muellkalender/`](plugins/muellkalender/README.md) | Klassischer Kieler Müllkalender: je Abfallart der nächste Termin | ABKI, einschließlich dort veröffentlichter Gelber-Sack-Termine | TRMNL OG und X; Originalplugin |
+| [`plugins/verkehrsfunk/`](plugins/verkehrsfunk/README.md) | Verkehrsfunk für Kiel, B76, A215 und A7 | Land SH, Autobahn GmbH und Stadt Kiel | TRMNL OG und X, vier Layouts; Cloud-Test offen |
 | [`projects/trmnl-x-familie/`](projects/trmnl-x-familie/README.md) | Familienzentrale in der Küche, mit Kalendern, Geburtstagen, Wetter und zwei Müllleerungen | Apple Calendar, Birthday Calendar, Open-Meteo und ABKI | TRMNL X, Querformat; Integration noch nicht vollständig live getestet |
 
 ### Verzeichnisstruktur
@@ -21,6 +22,9 @@ trmnl/
 │   ├── helmbo-wetter/
 │   │   └── src/
 │   └── muellkalender/
+│       ├── src/
+│   │   └── tests/
+│   └── verkehrsfunk/
 │       ├── src/
 │       └── tests/
 ├── projects/
@@ -47,7 +51,8 @@ Es gibt **keine zentrale `.env`-Datei** und keine projektweit zu startende Anwen
 
 1. **Fanø-Wetter:** Lies [Helmbo-Wetter – Einrichtung](plugins/helmbo-wetter/README.md#einrichtung-in-trmnl).
 2. **Normaler Müllkalender:** Lies [Müllkalender Kiel – Einrichtung](plugins/muellkalender/README.md#einrichtung-schritt-für-schritt).
-3. **Küchen-Dashboard auf TRMNL X:** Beginne bei [Familiendashboard – Inbetriebnahme](projects/trmnl-x-familie/README.md#inbetriebnahme-reihenfolge) und richte die Komponenten in der dort angegebenen Reihenfolge ein.
+3. **Verkehrsfunk:** Lies [Verkehrsfunk Kiel – Einrichtung](plugins/verkehrsfunk/README.md#einrichtung-in-trmnl).
+4. **Küchen-Dashboard auf TRMNL X:** Beginne bei [Familiendashboard – Inbetriebnahme](projects/trmnl-x-familie/README.md#inbetriebnahme-reihenfolge) und richte die Komponenten in der dort angegebenen Reihenfolge ein.
 
 Ein privates Plugin kann über **Plugins → Private Plugins → Import new** aus einem **flachen ZIP** importiert werden. Ein flaches ZIP enthält `settings.yml`, die benötigten `.liquid`-Dateien und gegebenenfalls `transform.js` oder `transform.py` unmittelbar im ZIP-Hauptverzeichnis. **Nicht den gesamten GitHub-Ordner zippen**. Alternativ kann eine einzelne Plugin-Instanz über TRMNL **GitHub Sync** mit ihrem eigenen Unterordner verbunden werden.
 
@@ -71,10 +76,11 @@ node projects/trmnl-x-familie/wetter/tests/test.mjs
 node projects/trmnl-x-familie/muellkalender/tests/test.mjs
 ~~~
 
-Für den normalen Müllkalender:
+Für die eigenständigen Plugins Müllkalender und Verkehrsfunk:
 
 ~~~sh
 node plugins/muellkalender/tests/test.mjs
+node plugins/verkehrsfunk/tests/test.mjs
 ~~~
 
 Node.js wird **nur für Tests beim Entwickeln** benötigt. GitHub Actions prüft die beiden Familienmodule bei passenden Commits/Pull Requests. Diese Tests simulieren Daten; sie ersetzen **keinen** TRMNL-Import, keine Live-API-Prüfung und keinen Displaytest.

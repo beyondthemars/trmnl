@@ -1,0 +1,110 @@
+<style>
+  .vf.layout {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+    font-family: system-ui, sans-serif;
+    color: #000;
+    background: #fff;
+    text-align: left;
+  }
+
+  .vf h1, .vf h2, .vf p { margin: 0; }
+  .vf-header { border-bottom: 2px solid; padding-bottom: 4px; }
+  .vf h1 { font-size: clamp(23px, 4.45cqw, 64px); line-height: 1; font-weight: 800; }
+  .vf-route, .vf-footer, .vf-detail { font-size: clamp(12px, 1.95cqw, 28px); line-height: 1.16; }
+  .vf-route { margin-top: 3px !important; }
+  .vf-status { font-size: clamp(12px, 2.0cqw, 29px); line-height: 1.12; font-weight: 700; }
+  .vf-content {
+    display: grid;
+    gap: clamp(4px, 1cqw, 14px);
+    align-content: start;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .vf--full .vf-content, .vf--wide .vf-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (max-width: 480px) {
+    .vf--full .vf-content, .vf--wide .vf-content { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .vf-group { min-width: 0; }
+  .vf h2 {
+    font-size: clamp(13px, 2.15cqw, 31px);
+    line-height: 1.15;
+    font-weight: 800;
+    border-bottom: 1px solid;
+    padding-bottom: 2px;
+  }
+  .vf-row { margin-top: clamp(2px, .6cqw, 8px); }
+  .vf-primary { font-size: clamp(14px, 2.3cqw, 35px); line-height: 1.1; font-weight: 700; }
+  .vf-primary, .vf-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vf-footer {
+    border-top: 1px solid;
+    padding-top: 3px;
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    justify-content: space-between;
+  }
+  .vf--wide h1 { font-size: clamp(22px, 3.5cqw, 58px); }
+  .vf--wide .vf-primary { font-size: clamp(13px, 1.9cqw, 30px); }
+  .vf--wide .vf-route, .vf--wide .vf-footer, .vf--wide .vf-detail,
+  .vf--wide .vf-status, .vf--wide h2 { font-size: clamp(12px, 1.55cqw, 25px); }
+  .vf--compact { gap: 4px !important; }
+  .vf--wide .vf-header, .vf--compact .vf-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+  }
+  .vf--compact .vf-content { gap: 4px; }
+  @container (min-width: 350px) {
+    .vf--compact .vf-content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+
+{% template vf_board %}
+<div class="layout vf vf--{{ variant }}">
+  <header class="vf-header">
+    <h1>Verkehrsfunk</h1>
+    <p class="vf-route">Kiel · B76 · A215 · A7</p>
+  </header>
+
+  {% if checked_at == blank %}
+    <p class="vf-status">Verkehrsdaten noch nicht verfügbar.</p>
+  {% elsif failures != blank %}
+    <p class="vf-status">Daten unvollständig · {{ failures | escape }}</p>
+  {% endif %}
+
+  {% if groups.size > 0 %}
+    <div class="vf-content">
+      {% for group in groups %}
+        <section class="vf-group">
+          <h2>{{ group.label | escape }}{% if group.count > rows %} · {{ group.count }}{% endif %}</h2>
+          {% for item in group.items limit: rows %}
+            <div class="vf-row">
+              <p class="vf-primary">{{ item.road | escape }} · {{ item.title | escape }}</p>
+              {% if item.time != blank or item.detail != blank %}
+                <p class="vf-detail">{% if item.time != blank %}{{ item.time | escape }}{% if item.detail != blank %} · {% endif %}{% endif %}{{ item.detail | escape }}</p>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% elsif checked_at != blank and failures == blank %}
+    <p class="vf-status">Keine regionalen Meldungen in den abgefragten Quellen.</p>
+  {% endif %}
+
+  <footer class="vf-footer">
+    {% if checked_at != blank %}<div>Abruf {{ checked_at | escape }} Uhr</div>{% endif %}
+    <div>Land SH · Autobahn GmbH · Stadt Kiel</div>
+  </footer>
+</div>
+{% endtemplate %}

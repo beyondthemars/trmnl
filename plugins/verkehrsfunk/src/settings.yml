@@ -1,0 +1,11 @@
+---
+name: Verkehrsfunk Kiel
+description: Verkehrsmeldungen für Kiel, B76, A215 und A7 bis Neumünster-Süd
+strategy: polling
+polling_verb: get
+polling_url: https://dienste.gdi-sh.de/WFS_SH_Baustelleninformationen?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=Baustelleninformationen:Verkehrsstoerungen&OUTPUTFORMAT=GEOJSON&SRSNAME=EPSG:4326&BBOX=54.2,9.44,54.52,10.37,EPSG:4326
+refresh_interval: 15
+framework_version: 3.4.6
+serverless_language: node
+no_screen_padding: 'no'
+dark_mode: 'no'
