@@ -192,6 +192,24 @@ function stateRegion(road, lines) {
   return inArea(lines, KIEL_AREA) ? 'Kiel' : '';
 }
 
+// Road names verified against © OpenStreetMap contributors near SH feature
+// geometries. Match by reported road code AND location, never by code alone.
+const KIEL_STREET_SECTIONS = [
+  ['K27', 10.07703, 54.36688, 'Eckernförder Straße'],
+  ['K27', 10.06580, 54.37001, 'Eckernförder Straße'],
+  ['L50', 10.07417, 54.33208, 'Claus-Sinjen-Straße', 'Kronshagen'],
+  ['L44', 10.06015, 54.43221, 'Osdorfer Landstraße'],
+  ['L39', 10.25206, 54.23945, 'Preetzer Landstraße']
+];
+
+function kielStreet(roadCode, lines) {
+  const matches = KIEL_STREET_SECTIONS.filter(([code, lon, lat]) =>
+    code === roadCode && inArea(lines, [lon - 0.00045, lat - 0.00028, lon + 0.00045, lat + 0.00028]));
+  if (!matches.length || new Set(matches.map(match => match[3])).size !== 1) return null;
+  const [, , , name, place] = matches[0];
+  return { name, place };
+}
+
 function normalizeFeature(source, item, now) {
   const fields = item?.properties;
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) throw new Error('properties');
@@ -227,10 +245,19 @@ function normalizeFeature(source, item, now) {
     .replace(/Vollsperrung der Fahrbahn/gi, text => /Vollsperrung/i.test(restriction) ? '' : text)
     .trim();
   const speed = Number(fields.Höchstgeschwindigkeit_in_km_h);
-  const detail = [hint || (roadName !== road ? clean(fields.Straßenname) : ''),
-    speed > 0 ? `Tempo ${speed}` : ''].filter(Boolean).join(' · ');
+  const street = road === 'Kiel' ? kielStreet(roadName, lines) : null;
+  const reportedStreet = clean(fields.Straßenname);
+  const roadCode = /^(?:[ABKL]\d+|G)$/i.test(roadName);
+  const title = clean(restriction) || 'Baustelle';
+  const location = hint || (!roadCode && roadName !== road.toUpperCase() ? reportedStreet : '');
+  const detail = [
+    street ? title : location || (road === 'Kiel' ? 'Straßenname fehlt' : ''),
+    street && hint ? hint : '',
+    speed > 0 ? `Tempo ${speed}` : ''
+  ].filter(Boolean).join(' · ');
   return {
-    ...timing, road, title: clean(restriction) || 'Baustelle', detail: clean(detail, 95),
+    ...timing, road: street?.place ?? (street && road === 'Kiel' ? 'Raum Kiel' : road),
+    title: street ? street.name : title, detail: clean(detail, 95),
     urgent: /Vollsperrung/i.test(restriction),
     updated: clean(fields.Letztes_Aktualisierungsdatum)
   };

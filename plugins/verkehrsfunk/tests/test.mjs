@@ -105,6 +105,23 @@ assert.equal(result.vf_groups[2].count, 1);
 assert.match(result.vf_groups[2].items[0].time, /30\.11\. 09:00/);
 assert.equal(result.vf_groups[3].items[0].title, 'Termin ohne Datum');
 
+const named = await scenario({
+  'sh-b': collection(...[
+    ['K27', [10.07703, 54.36688]],
+    ['L50', [10.07417, 54.33208]],
+    ['L39', [10.25206, 54.23945]],
+    ['K27', [10.12, 54.34]]
+  ].map(([road, coords]) => feature(road, coords, {
+    Dauer_der_Bauphase: '2026-11-20 00:00:00 bis 2026-12-01 00:00:00',
+    Verkehrseinschränkung: 'Vollsperrung'
+  })))
+});
+// An unrelated location sharing the same road number must not inherit the name.
+const namedRows = named.result.vf_groups[0].items;
+assert.ok(namedRows.some(item => item.title === 'Eckernförder Straße'));
+assert.ok(namedRows.some(item => item.road === 'Kronshagen' && item.title === 'Claus-Sinjen-Straße'));
+assert.ok(namedRows.some(item => item.title === 'Vollsperrung' && item.detail === 'Straßenname fehlt'));
+
 const degraded = await scenario({
   'A215-warning': new Response('', { status: 503 }),
   'A7-warning': {},
