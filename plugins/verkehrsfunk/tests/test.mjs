@@ -74,8 +74,14 @@ const { result, requested } = await scenario({
       description: ['Beginn: 27.01.25 um 00:00 Uhr', 'Ende: 31.03.27 um 05:00 Uhr'] },
     { ...a7crossing, title: 'A7 | Abgelaufen', endTimestamp: '2026-11-29T08:00:00+01:00' }
   ] },
+  'sh-b': collection(feature('L50', [10.13, 54.32], {
+    Dauer_der_Bauphase: '2026-11-20 00:00:00 bis 2026-12-01 00:00:00',
+    Verkehrseinschränkung: 'Halbseitigige Sperrung mit Verkehrszeichen',
+    Hinweise_zur_Verkehrsführung: 'Kiel, Winterbeker Weg (K-KI35)'
+  })),
   'A215-roadworks': { roadworks: [
-    recurring,
+    { ...recurring, title: 'A215 | Anschluss Westring - Bordesholm',
+      description: [...recurring.description, 'Max. 80 km/h'] },
     { ...recurring, title: 'A215 | Später', description: ['01.12.26 von 09:00 bis 16:00 Uhr'] },
     { ...recurring, title: 'A215 | Termin ohne Datum', description: ['Später'] }
   ] }
@@ -90,9 +96,13 @@ assert.deepEqual(result.vf_groups.map(group => group.label), [
   'Akut', 'Laufende Baustellen', 'Beginn in 24 h', 'Zeitraum prüfen'
 ]);
 assert.deepEqual(result.vf_groups[0].items.map(item => item.title), ['Vollsperrung', 'Unfall']);
-assert.equal(result.vf_groups[1].count, 1);
+assert.equal(result.vf_groups[1].count, 2);
+assert.ok(result.vf_groups[1].items.some(item =>
+  item.title === 'Halbseitig gesperrt (beschildert)' && item.detail === 'Winterbeker Weg'));
+assert.equal(result.vf_groups[2].items[0].title, 'Westring – Bordesholm');
+assert.equal(result.vf_groups[2].items[0].detail, 'Kiel → Neumünster · Tempo 80');
 assert.equal(result.vf_groups[2].count, 1);
-assert.match(result.vf_groups[2].items[0].time, /30\.11\.26, 09:00/);
+assert.match(result.vf_groups[2].items[0].time, /30\.11\. 09:00/);
 assert.equal(result.vf_groups[3].items[0].title, 'Termin ohne Datum');
 
 const degraded = await scenario({

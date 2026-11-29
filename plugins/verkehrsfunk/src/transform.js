@@ -5,10 +5,6 @@ const KIEL = 'https://ims.kiel.de/geodatenextern/services/Stadtplan/LHKielWmsWfs
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 const BERLIN = 'Europe/Berlin';
-const clockLabel = new Intl.DateTimeFormat('de-DE', {
-  timeZone: BERLIN, day: '2-digit', month: '2-digit', year: '2-digit',
-  hour: '2-digit', minute: '2-digit'
-});
 const localClock = new Intl.DateTimeFormat('en-GB', {
   timeZone: BERLIN, year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -86,6 +82,22 @@ function inArea(lines, area) {
 
 function berlinParts(time) {
   return Object.fromEntries(localClock.formatToParts(time).map(({ type, value }) => [type, value]));
+}
+
+function clockLabel(time, withYear = false) {
+  const { year, month, day, hour, minute } = berlinParts(time);
+  return `${day}.${month}.${withYear ? year.slice(-2) + ', ' : ' '}${hour}:${minute}`;
+}
+
+function shortText(value) {
+  return clean(value, 1000)
+    .replace(/halbseitig(?:ig)?e Sperrung mit Lichtsignalanlagenreg\w*/gi, 'Halbseitig gesperrt (Ampel)')
+    .replace(/halbseitig(?:ig)?e Sperrung mit Verkehrszeichen/gi, 'Halbseitig gesperrt (beschildert)')
+    .replace(/halbseitige Sperrung/gi, 'Halbseitig gesperrt')
+    .replace(/\b(?:Anschlussstelle|Anschluss) /gi, '')
+    .replace(/\bRi(?:chtung|Fa)\s+/gi, '→ ')
+    .replace(/\s+->\s+/g, ' → ')
+    .replace(/\s+-\s+/g, ' – ');
 }
 
 function berlinTime(date, time) {
@@ -201,19 +213,25 @@ function normalizeFeature(source, item, now) {
   if (source.id === 'sh-w') {
     const chronic = /Dauermeldung|Baustelle/i.test(fields.Kategorie ?? '');
     return {
-      key: chronic ? 'works' : 'acute', road, title: clean(fields.Ereignis) || 'Verkehrsstörung',
-      detail: clean(fields.Ort || fields.Dauer), urgent: /hoch|sehr|dringend|gefahr/i.test(fields.Dringlichkeit ?? ''),
+      key: chronic ? 'works' : 'acute', road, title: clean(shortText(fields.Ereignis)) || 'Verkehrsstörung',
+      detail: clean(shortText(fields.Ort || fields.Dauer).replace(new RegExp('^' + road + '\\s+', 'i'), '')), urgent: /hoch|sehr|dringend|gefahr/i.test(fields.Dringlichkeit ?? ''),
       updated: clean(fields.AKTUALITÄT)
     };
   }
 
   const timing = statePhase(fields.Dauer_der_Bauphase, now);
   if (!timing) return null;
+  const restriction = shortText(fields.Verkehrseinschränkung || fields.Art_der_Maßnahme);
+  const hint = shortText(fields.Hinweise_zur_Verkehrsführung)
+    .replace(/^Kiel,\s*/i, '').replace(/\s*\(K-KI\d+\)/gi, '')
+    .replace(/Vollsperrung der Fahrbahn/gi, text => /Vollsperrung/i.test(restriction) ? '' : text)
+    .trim();
+  const speed = Number(fields.Höchstgeschwindigkeit_in_km_h);
+  const detail = [hint || (roadName !== road ? clean(fields.Straßenname) : ''),
+    speed > 0 ? `Tempo ${speed}` : ''].filter(Boolean).join(' · ');
   return {
-    ...timing, road,
-    title: clean(fields.Verkehrseinschränkung || fields.Art_der_Maßnahme) || 'Baustelle',
-    detail: clean(fields.Hinweise_zur_Verkehrsführung) || clean(fields.Straßenname),
-    urgent: /Vollsperrung/i.test(fields.Verkehrseinschränkung ?? ''),
+    ...timing, road, title: clean(restriction) || 'Baustelle', detail: clean(detail, 95),
+    urgent: /Vollsperrung/i.test(restriction),
     updated: clean(fields.Letztes_Aktualisierungsdatum)
   };
 }
@@ -234,13 +252,16 @@ function normalizeAutobahn(source, item, now) {
   const description = Array.isArray(item.description) ? item.description.filter(line => typeof line === 'string') : [];
   const timing = source.kind === 'warning' ? { key: 'acute' } : autobahnPhase(item, description, now);
   if (!timing) return null;
-  const section = clean(item.title.replace(/^A\s?\d+\s*\|\s*/i, ''), 78);
-  const direction = clean(item.subtitle?.replace?.(/->/g, '→'), 58);
-  const warningText = description.map(line => clean(line)).find(Boolean);
+  const section = clean(shortText(item.title.replace(/^A\s?\d+\s*\|\s*/i, '')), 95);
+  const direction = clean(shortText(item.subtitle), 58);
+  const warningText = description.map(line => clean(shortText(line))).find(Boolean);
+  const speed = /Max\.\s*(\d+)\s*km\/h/i.exec(description.join(' '))?.[1];
+  const impact = item.isBlocked === true || item.isBlocked === 'true' ? 'Gesperrt' :
+    speed ? `Tempo ${speed}` : '';
   return {
     ...timing, road: source.road,
     title: source.kind === 'warning' && warningText ? warningText : section,
-    detail: [source.kind === 'warning' && warningText ? section : '', direction].filter(Boolean).join(' · '),
+    detail: [source.kind === 'warning' && warningText ? section : '', direction, source.kind === 'roadworks' ? impact : ''].filter(Boolean).join(' · '),
     urgent: item.isBlocked === true || item.isBlocked === 'true'
   };
 }
@@ -305,13 +326,13 @@ async function run(input = {}) {
     return {
       label, count: rows.length,
       items: rows.slice(0, 5).map(({ road, title, detail, start }) => ({
-        road, title, detail, time: key === 'soon' ? clockLabel.format(start) : ''
+        road, title, detail, time: key === 'soon' ? clockLabel(start) : ''
       }))
     };
   }).filter(group => group.count);
 
   return {
-    vf_checked_at: clockLabel.format(now),
+    vf_checked_at: clockLabel(now, true),
     vf_failures: failures.join(', '),
     vf_groups: groups
   };

@@ -21,12 +21,12 @@ Die ZIP ist ein Private-Plugin-Import im TRMNL-Rezeptformat. Ein öffentlicher R
 
 | TRMNL-Layout | Darstellung |
 | --- | --- |
-| `full` | Bis zu drei Einträge je Abschnitt. Auf breiten Ansichten zwei Spalten. |
+| `full` | Bis zu fünf Einträge je Abschnitt. Auf breiten Ansichten zwei Spalten. |
 | `half_horizontal` | Ein Eintrag je Abschnitt in zwei Spalten, mit kompakterer Schrift. |
 | `half_vertical` | Bis zu zwei Einträge je Abschnitt untereinander. |
 | `quadrant` | Ein Eintrag je Abschnitt. Ab 350 px Innenbreite zwei Spalten. |
 
-Diese vier Dateien entsprechen den offiziellen Plugin- und Mashup-Ansichten. Die Schrift und der Spaltenwechsel reagieren auf die verfügbare Breite. OG und X verwenden dieselben Vorlagen für ihre nativen Auflösungen von 800 × 480 bzw. 1872 × 1404 sowie die entsprechenden gedrehten Ansichten. Das Layout zeigt die Gesamtzahl eines Abschnitts, wenn weitere Treffer vorliegen. [TRMNL-Layouts](https://help.trmnl.com/en/articles/17434704-installing-community-recipes) · [TRMNL X Framework](https://trmnl.com/framework/docs/3.4/trmnl_x_guide/) · [Geräteauflösungen](https://help.trmnl.com/en/articles/11479051-image-display)
+Diese vier Dateien entsprechen den offiziellen Plugin- und Mashup-Ansichten. Die Schrift und der Spaltenwechsel reagieren auf die verfügbare Breite. OG und X verwenden dieselben Vorlagen für ihre nativen Auflösungen von 800 × 480 bzw. 1872 × 1404 sowie die entsprechenden gedrehten Ansichten. Das Layout zeigt die Anzahl der Treffer je Abschnitt. Längere Texte dürfen umbrechen. Bei Platzmangel blendet die Ansicht ganze Einträge aus und zeigt ihre Anzahl an. [TRMNL-Layouts](https://help.trmnl.com/en/articles/17434704-installing-community-recipes) · [TRMNL X Framework](https://trmnl.com/framework/docs/3.4/trmnl_x_guide/) · [Geräteauflösungen](https://help.trmnl.com/en/articles/11479051-image-display)
 
 ## Quellen und Abdeckung
 

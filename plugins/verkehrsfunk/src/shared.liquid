@@ -13,6 +13,7 @@
   }
 
   .vf h1, .vf h2, .vf p { margin: 0; }
+  .vf [hidden] { display: none; }
   .vf-header { border-bottom: 2px solid; padding-bottom: 4px; }
   .vf h1 { font-size: clamp(23px, 4.45cqw, 64px); line-height: 1; font-weight: 800; }
   .vf-route, .vf-footer, .vf-detail { font-size: clamp(12px, 1.95cqw, 28px); line-height: 1.16; }
@@ -42,7 +43,8 @@
   }
   .vf-row { margin-top: clamp(2px, .6cqw, 8px); }
   .vf-primary { font-size: clamp(14px, 2.3cqw, 35px); line-height: 1.1; font-weight: 700; }
-  .vf-primary, .vf-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vf-primary, .vf-detail { overflow-wrap: anywhere; }
+  .vf-time { font-weight: 700; white-space: nowrap; }
   .vf-footer {
     border-top: 1px solid;
     padding-top: 3px;
@@ -85,13 +87,13 @@
   {% if groups.size > 0 %}
     <div class="vf-content">
       {% for group in groups %}
-        <section class="vf-group">
-          <h2>{{ group.label | escape }}{% if group.count > rows %} · {{ group.count }}{% endif %}</h2>
+        <section class="vf-group" data-count="{{ group.count }}">
+          <h2>{{ group.label | escape }}{% if group.count > 1 %} · {{ group.count }}{% endif %}</h2>
           {% for item in group.items limit: rows %}
             <div class="vf-row">
               <p class="vf-primary">{{ item.road | escape }} · {{ item.title | escape }}</p>
               {% if item.time != blank or item.detail != blank %}
-                <p class="vf-detail">{% if item.time != blank %}{{ item.time | escape }}{% if item.detail != blank %} · {% endif %}{% endif %}{{ item.detail | escape }}</p>
+                <p class="vf-detail">{% if item.time != blank %}<span class="vf-time">{{ item.time | escape }}</span>{% if item.detail != blank %} · {% endif %}{% endif %}{{ item.detail | escape }}</p>
               {% endif %}
             </div>
           {% endfor %}
@@ -104,7 +106,51 @@
 
   <footer class="vf-footer">
     {% if checked_at != blank %}<div>Abruf {{ checked_at | escape }} Uhr</div>{% endif %}
+    <div class="vf-more" hidden></div>
     <div>Land SH · Autobahn GmbH · Stadt Kiel</div>
   </footer>
 </div>
 {% endtemplate %}
+
+<script>
+  (() => {
+    function fitTrafficReports() {
+      document.querySelectorAll('.vf').forEach(board => {
+        const content = board.querySelector('.vf-content');
+        if (!content || !content.clientWidth) return;
+        const groups = Array.from(content.querySelectorAll('.vf-group'));
+        const rows = Array.from(content.querySelectorAll('.vf-row'));
+        const more = board.querySelector('.vf-more');
+        [...groups, ...rows, more].forEach(element => { element.hidden = false; });
+        more.textContent = '';
+        const fits = () => content.scrollHeight <= content.clientHeight + 1;
+        const displayOmitted = omitted => {
+          more.hidden = omitted === 0;
+          more.textContent = omitted ? `+${omitted} weitere` : '';
+        };
+        const total = groups.reduce((sum, group) => sum + Number(group.dataset.count), 0);
+        let visible = rows.length;
+        displayOmitted(0);
+        const extraRows = groups.flatMap(group => Array.from(group.querySelectorAll('.vf-row')).slice(1));
+        for (const row of extraRows.reverse()) {
+          if (fits()) break;
+          row.hidden = true;
+          visible -= 1;
+          displayOmitted(total - visible);
+        }
+        for (const group of groups.slice().reverse()) {
+          if (fits()) break;
+          visible -= group.querySelectorAll('.vf-row:not([hidden])').length;
+          group.hidden = true;
+          displayOmitted(total - visible);
+        }
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fitTrafficReports);
+    } else {
+      fitTrafficReports();
+    }
+    window.addEventListener('resize', fitTrafficReports);
+  })();
+</script>
